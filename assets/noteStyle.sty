@@ -1,0 +1,377 @@
+% ============================================================================
+%  style.sty — Clean lecture notes, no-color, A5 logical pages, 2-on-1 layout
+%
+%  FRESHMAN GUIDE — What is a .sty file?
+%  ─────────────────────────────────────────────────
+%  A .sty (style) file is like a "settings preset" for your LaTeX document.
+%  Instead of copying the same 100+ lines of configuration into every .tex
+%  file, you put them here ONCE. Then in your main .tex file you simply write:
+%
+%      \usepackage{noteStyle}
+%
+%  and all the formatting below is applied automatically.
+%
+%  Each section below explains what the commands do and WHY they are needed.
+% ============================================================================
+
+\NeedsTeXFormat{LaTeX2e}                     % This file requires LaTeX2e (the modern LaTeX)
+\ProvidesPackage{noteStyle}[2026/05/27 Clean lecture notes style]  % Package name + date + short description
+
+% ---------------------------------------------------------------------------
+%  PACKAGES — External "add-ons" that give LaTeX new abilities
+% ---------------------------------------------------------------------------
+%  \RequirePackage is like \usepackage but for .sty files.
+%  Each package below adds a specific feature. Think of them as "plugins."
+
+\RequirePackage[T1]{fontenc}                 % Better font encoding: supports accented chars (é, ü, ñ) and proper hyphenation
+\RequirePackage{lmodern}                     % Latin Modern fonts — a cleaner, scalable version of the default Computer Modern
+\RequirePackage[a5paper, left=0.45in, right=0.45in, top=0.7in, bottom=0.7in, headsep=10pt, footskip=18pt]{geometry}
+                                             % ^ geometry: controls page size and margins
+                                             %   a5paper = A5 size (half of A4, good for reading on tablets)
+                                             %   headsep = space between header text and body
+                                             %   footskip = space between body and footer (page number)
+\RequirePackage{amsmath,amssymb,amsthm,mathtools}
+                                             % ^ The "AMS math quartet" — ESSENTIAL for math writing:
+                                             %   amsmath  → align, gather, cases, \text, and many math environments
+                                             %   amssymb  → extra math symbols like \mathbb, \mathfrak
+                                             %   amsthm   → theorem/proof environments (Theorem, Lemma, Proof...)
+                                             %   mathtools → fixes amsmath quirks + adds \DeclarePairedDelimiter
+\RequirePackage[shortlabels,inline]{enumitem}
+                                             % ^ enumitem: full control over list (enumerate/itemize) spacing and labels
+                                             %   shortlabels → allows \begin{enumerate}[(a)] shorthand
+                                             %   inline      → allows inline lists with \begin{enumerate*}
+\RequirePackage{fancyhdr}                    % fancyhdr: custom headers and footers (page numbers, section names at top)
+\RequirePackage{titlesec}                    % titlesec: customize how section/subsection headings look
+\RequirePackage{etoolbox}                    % etoolbox: LaTeX programming tools — used here for \AtEndPreamble
+                                             %   (defer code until after all packages are loaded)
+
+% BUG FIX — chappg (chapter-prefixed page numbers, e.g. "3-15")
+% The 2006 version of chappg has a bug in modern LaTeX. The line below
+% pre-defines a variable that chappg needs, preventing a crash.
+\let\@chappg@surprise@line\@empty
+\RequirePackage{chappg}                      % Page numbers like "1-3" (chapter 1, page 3)
+
+\RequirePackage[colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue]{hyperref}
+                                             % ^ hyperref: makes cross-references, citations, and URLs into clickable links
+                                             %   colorlinks=true  → color the link text instead of drawing ugly boxes
+                                             %   linkcolor=blue   → internal links (to sections, equations) are blue
+                                             %   citecolor=blue   → citation links are blue
+                                             %   urlcolor=blue    → web URLs are blue
+\RequirePackage{cleveref}                    % cleveref: smart cross-referencing — \cref{sec:intro} prints "section 1"
+                                             %   instead of you having to type "section" manually each time
+\RequirePackage[ruled]{algorithm2e}          % algorithm2e: pretty algorithm/pseudocode formatting with ruled lines
+\RequirePackage{booktabs}                    % booktabs: professional-looking tables with \toprule, \midrule, \bottomrule
+
+
+
+\RequirePackage{tikz}                        % tikz: programmatic drawing of diagrams and figures
+\usetikzlibrary{arrows.meta}                % arrows.meta: modern, customizable arrow tips for tikz
+
+% --- Equation and figure numbering: prefix with chapter number ---
+%   Equation (1.3) = Chapter 1, 3rd equation
+%   Figure (2.1)   = Chapter 2, 1st figure
+\numberwithin{equation}{chapter}
+\numberwithin{figure}{chapter}
+
+% ---------------------------------------------------------------------------
+%  THEOREM ENVIRONMENTS — Boxed and numbered statements
+% ---------------------------------------------------------------------------
+%  LaTeX provides three built-in "theorem styles" (from amsthm package):
+%    plain      → italic body, heading in bold   (used for theorems, lemmas)
+%    definition → upright body, heading in bold  (used for definitions, examples)
+%    remark     → upright body, heading in italic (used for remarks, notes)
+%
+%  The [section] means numbering restarts each section: Theorem 2.1, Theorem 2.2...
+%  The [theorem] means "share the same counter as theorem" → Lemma 2.3, Theorem 2.4...
+%    (so they are numbered together in one sequence, not separately)
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]           % Theorem 1.1, 1.2, ... 2.1, 2.2 ...
+\newtheorem{lemma}[theorem]{Lemma}               % Lemma shares counter with Theorem
+\newtheorem{proposition}[theorem]{Proposition}   % Proposition shares counter with Theorem
+\newtheorem{corollary}[theorem]{Corollary}       % Corollary shares counter with Theorem
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}     % Definition shares counter with Theorem
+\newtheorem{example}{Example}[chapter]           % Examples numbered per chapter: 9.1, 9.2, 9.3, ...
+\newtheorem{question}{Question}[chapter]         % Questions numbered per chapter: 9.1, 9.2, 9.3, ...
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}             % Remark shares counter with Theorem
+\newtheorem*{notebox}{Note}                      % The * means UNNUMBERED — "Note" has no number
+
+% Change the QED symbol (the little box at the end of a proof) from hollow □ to solid ■
+\renewcommand{\qedsymbol}{$\blacksquare$}
+
+% ---------------------------------------------------------------------------
+%  LISTS — How bullet points and numbered lists look
+% ---------------------------------------------------------------------------
+
+% --- Redefine the quote environment to display in italics ---
+% \renewenvironment replaces an existing LaTeX environment with a new definition.
+% The quote text will appear indented on both sides AND in italic (\itshape).
+\renewenvironment{quote}
+  {\list{}{\rightmargin\leftmargin}\item\itshape}
+  {\endlist}
+
+% --- Spacing for all lists (enumerate and itemize) ---
+% topsep  = vertical space ABOVE and BELOW the whole list
+% itemsep = vertical space BETWEEN items (set to 0 for a tight, compact look)
+% parsep  = vertical space BETWEEN paragraphs WITHIN an item
+\setlist[enumerate]{topsep=8pt, itemsep=0pt, parsep=4pt}
+\setlist[itemize]{topsep=8pt, itemsep=0pt, parsep=4pt}
+
+% --- Numbering style for nested enumerate lists ---
+% Level 1 (outermost):   (i), (ii), (iii), ...   — lowercase Roman numerals
+% Level 2 (nested once): (a), (b), (c), ...      — lowercase letters
+\setlist[enumerate,1]{label=(\roman*)}
+\setlist[enumerate,2]{label=(\alph*)}
+
+
+% ---------------------------------------------------------------------------
+%  HEADERS AND FOOTERS — What appears at the top and bottom of each page
+% ---------------------------------------------------------------------------
+%  The fancyhdr package lets us customize three zones: header (top), footer (bottom).
+%  Each zone has three positions: L (left), C (center), R (right).
+%  Additionally, "O" = Odd pages, "E" = Even pages (like a book, left/right pages differ).
+%
+%  chappg makes page numbers appear as "chapter-page" (e.g., "3-15" = Chapter 3, page 15)
+%  instead of just a plain number. This is helpful for navigation in long documents.
+
+\pagestyle{fancy}                              % Activate fancyhdr's custom header/footer style
+\fancyhf{}                                     % Clear ALL header and footer fields (start with a blank slate)
+\fancyhead[LO]{\scriptsize\nouppercase{\rightmark}}
+                                               % L = Left, O = Odd pages
+                                               % \rightmark = the current SECTION name (auto-filled by LaTeX)
+                                               % \nouppercase = keep the original capitalization (don't force uppercase)
+                                               % \scriptsize = small font size for the header
+\fancyhead[RE]{\scriptsize\nouppercase{\rightmark}}
+                                               % R = Right, E = Even pages
+                                               % Same content, but mirrored position for book-like layout
+\fancyfoot[C]{\small\thepage}                  % C = Center: page number in small font
+\renewcommand{\headrulewidth}{0.4pt}           % Draw a thin 0.4pt horizontal line below the header
+
+% --- "plain" style: used on chapter-start pages (no header rule, just a centered page number) ---
+\fancypagestyle{plain}{%
+  \fancyhf{}                                   % Clear all header/footer
+  \fancyfoot[C]{\small\thepage}                % Only show page number at bottom center
+  \renewcommand{\headrulewidth}{0pt}           % No line under header (there is no header anyway)
+}
+
+% ---------------------------------------------------------------------------
+%  SECTION TITLE FORMATTING — How section headings look
+% ---------------------------------------------------------------------------
+%  \titleformat{<level>}{<font>}{<numbering>}{<gap>}{<before-code>}[<after-code>]
+%  \titlespacing{<level>}{<left>}{<before-sep>}{<after-sep>}
+%
+%  Think of it like CSS for headings:
+%    \titleformat = font, size, color, label
+%    \titlespacing = margin-top, margin-bottom
+
+% --- \section: large, bold, with section number ---
+\titleformat{\section}
+  {\large\bfseries}                            % Font: large size + bold
+  {\thesection}                                % Show "1.2" before the title (auto-numbered)
+  {0.6em}                                      % Space between "1.2" and the title text
+  {}                                           % Nothing extra before the title
+  []                                           % Nothing extra after the title
+\titlespacing{\section}{0pt}{15pt}{10pt}       % Left indent=0, space above=15pt, space below=10pt
+
+% --- \subsection: normal size, bold, with subsection number ---
+\titleformat{\subsection}
+  {\normalsize\bfseries}
+  {\thesubsection}
+  {0.5em}
+  {}
+
+% --- \subsubsection: normal size, bold, NO number shown ---
+\titleformat{\subsubsection}
+  {\normalsize\bfseries}
+  {}                                           % Empty = no number printed
+  {0pt}                                        % No gap needed since there's no number
+  {}
+
+% --- \paragraph: runs INLINE with the following text (like a bold label) ---
+% The [runin] option means the paragraph text starts on the SAME line as the heading.
+\titleformat{\paragraph}[runin]
+  {\normalsize\bfseries}
+  {}                                           % No number
+  {0pt}
+  {}
+\titlespacing{\paragraph}{0pt}{6pt}{6pt}       % 6pt space before and after
+
+% ---------------------------------------------------------------------------
+%  TABLE OF CONTENTS — Spacing between number and title
+% ---------------------------------------------------------------------------
+%  The book class default for \l@section is \@dottedtocline{1}{1.5em}{2.3em}.
+%  The third argument (2.3em) is the width of the number box — too narrow for
+%  section numbers like "15.10", causing the number and title to collide.
+%  Increasing it to 3.2em adds breathing room.
+
+\renewcommand*\l@section{\@dottedtocline{1}{1.5em}{3.2em}}
+
+% --- \includepart: like \include but for part pages ---
+%   \includepart[short title]{Part Title}{file}
+%   Places the part heading and the \input file content on the SAME page.
+%   Standard \part issues a \clearpage after its heading, and \include issues
+%   one before loading the file — this command suppresses both so the part
+%   page can carry descriptive text (e.g., topic overview) before the next
+%   chapter starts on a fresh page.
+\newcommand{\includepart}[3][]{%
+  \let\old@endpart\@endpart
+  \def\@endpart{}%                     % suppress \part's trailing \clearpage
+  \ifx\relax#1\relax
+    \part{#2}%                         % no short title
+  \else
+    \part[#1]{#2}%                     % short title for TOC/headers
+  \fi
+  \vspace{36pt}%                       % spacing between part title and body text
+  \input{#3}%                          % \input avoids \include's \clearpage
+  \let\@endpart\old@endpart%           % restore normal behavior
+}
+
+% ---------------------------------------------------------------------------
+%  CHAPTER HEADING and TITLE PAGE — Custom-designed aesthetics
+% ---------------------------------------------------------------------------
+%  The commands below redefine LaTeX internal "kernel" macros (names with @).
+%  In .sty files, @ is automatically treated as a letter character, so
+%  \makeatletter / \makeatother are NOT needed (they are required in .tex files).
+%
+%  The chapter heading design is:
+%    ══════════════════════════════════════   ← 4pt thick rule (line)
+%                 3                            ← giant chapter number, right side
+%        CHAPTER TITLE IN UPPERCASE            ← huge uppercase title, right side
+%    ══════════════════════════════════════   ← 4pt thick rule (line)
+
+% --- Custom chapter heading ---
+% This replaces LaTeX's default \chapter command formatting.
+% #1 is the chapter title text (automatically passed in).
+\renewcommand{\@makechapterhead}[1]{%
+  \vspace*{-20pt}%                             % Pull up slightly to reduce wasted space at top
+  \noindent\hfill\rule{\textwidth}{4pt}\par   % ═══ top thick horizontal rule (4pt tall, full text width, right-aligned)
+  \vspace{12pt}%                               % Small gap
+  \noindent\hfill{\normalfont\bfseries\fontsize{110}{110}\selectfont\thechapter}\par
+                                               % Giant chapter number (110pt font!), right-aligned (\hfill pushes it right)
+  \vspace{12pt}%                               % Small gap
+  {\setlength{\baselineskip}{28pt}%            % Set line spacing to 28pt for the title block
+   \noindent\makebox[\textwidth][r]{%          % Create a full-width box, content pushed to the right [r]
+     \parbox{0.85\textwidth}{%                 % But limit the text to 85% of page width (prevents overflow)
+       \raggedleft\normalfont\bfseries\huge\MakeUppercase{#1}%  % Title: right-aligned, bold, huge, ALL CAPS
+     }%
+   }\par}%
+  \vspace{10pt}%                               % Small gap
+  \noindent\hfill\rule{\textwidth}{4pt}\par   % ═══ bottom thick horizontal rule
+  \vspace{20pt}%                               % Extra space before the chapter content begins
+}
+
+% --- Boxed logo used on the title page ---
+% \fbox draws a framed box. $\mathcal{HM}$ renders "HM" in calligraphic math font.
+\newcommand*{\plogo}{\fbox{$\mathcal{HM}$}}
+
+% --- Thick horizontal rule fill (1pt) ---
+% \hrulefill but thicker. \leaders repeat a box to fill available space.
+\def\thickhrulefill{\leavevmode \leaders \hrule height 1pt\hfill \kern \z@}
+
+% --- Custom title page ---
+% Layout: title on the left, thick rule, author + logo on the right
+\renewcommand{\maketitle}{\begin{titlepage}%
+  \let\footnotesize\small                      % Use \small instead of \footnotesize on this page
+  \let\footnoterule\relax                      % Suppress the footnote separator line
+  \parindent \z@                               % No paragraph indentation (z@ = 0pt in LaTeX kernel speak)
+  \reset@font                                  % Reset to the document's default font
+  \null\vfil                                   % \vfil = vertical spring that pushes content to center
+  \begin{flushleft}
+    \LARGE \@title                             % \@title = the document title (from \title{} in your .tex file)
+  \end{flushleft}
+  \par
+  \hrule height 4pt                            % ═══ thick separator between title and author
+  \par
+  \begin{flushright}
+    \Large \@author \\                         % \@author = the document author (from \author{} in your .tex file)
+    \vfill
+    \plogo \par                                % The HM logo box
+  \end{flushright}
+  \vskip 60\p@                                 % 60pt of vertical space (p@ = pt in kernel speak)
+  \vfil\null
+\end{titlepage}%
+\setcounter{footnote}{0}%                      % Reset footnote counter — title page footnotes shouldn't count
+}
+
+
+% ---------------------------------------------------------------------------
+%  MATH SHORTHANDS — Save keystrokes when typing common math symbols
+% ---------------------------------------------------------------------------
+%  Instead of typing \mathbb{R} every time, you can now just type \R.
+%  These are "semantic macros" — the command name tells you what it IS,
+%  not just how it LOOKS.
+
+\newcommand{\R}{\mathbb{R}}                    % \R → ℝ (real numbers)
+\newcommand{\N}{\mathbb{N}}                    % \N → ℕ (natural numbers)
+\newcommand{\Z}{\mathbb{Z}}                    % \Z → ℤ (integers)
+\newcommand{\Q}{\mathbb{Q}}                    % \Q → ℚ (rational numbers)
+\newcommand{\C}{\mathbb{C}}                    % \C → ℂ (complex numbers)
+
+% --- Paired delimiters: auto-scaling absolute value, norm, floor, ceiling ---
+% \DeclarePairedDelimiter (from mathtools) creates THREE versions of each command:
+%   \abs{x}    → normal-sized |x|
+%   \abs*{x}   → auto-scaled  |x| (grows with content)
+%   \abs[\big]{x} → manually sized with \big, \Big, \bigg, \Bigg
+% This is MUCH better than manually typing \left| ... \right| each time!
+
+\DeclarePairedDelimiter{\abs}{\lvert}{\rvert}     % \abs{x} → |x|
+\DeclarePairedDelimiter{\norm}{\lVert}{\rVert}    % \norm{x} → ‖x‖
+\DeclarePairedDelimiter{\floor}{\lfloor}{\rfloor} % \floor{x} → ⌊x⌋
+\DeclarePairedDelimiter{\ceil}{\lceil}{\rceil}    % \ceil{x} → ⌈x⌉
+
+% ---------------------------------------------------------------------------
+%  CLEVEREF NAMING — How cross-references appear in text
+% ---------------------------------------------------------------------------
+%  cleveref automatically prefixes references with the right word:
+%    \cref{sec:intro}     → "section 1"     (lowercase, mid-sentence)
+%    \Cref{sec:intro}     → "Section 1"     (uppercase, start of sentence)
+%  These lines customize the abbreviated forms:
+
+\crefname{section}{sec.}{secs.}                % \cref → "sec. 1" (singular), "secs. 1–3" (plural)
+\Crefname{section}{Sec.}{Secs.}                % \Cref → "Sec. 1" (singular), "Secs. 1–3" (plural)
+
+% ---------------------------------------------------------------------------
+%  MATH OPERATORS — Custom function names in math mode
+% ---------------------------------------------------------------------------
+%  \DeclareMathOperator makes a command that prints its name in UPRIGHT text
+%  (not italic, like variables). This distinguishes functions from variables.
+%  \DeclareMathOperator* puts limits above/below in display math (like \sum).
+%
+%  Example:  \argmax_{x} f(x)    in display math shows "argmax" with "x" underneath
+%            \var(X)              prints "var(X)" with "var" in upright font
+
+\DeclareMathOperator{\E}{E}                    % Expectation operator
+\DeclareMathOperator{\MSE}{MSE}                % Mean Squared Error
+\DeclareMathOperator{\mse}{mse}                % mean squared error (lowercase version)
+\DeclareMathOperator{\cov}{cov}                % covariance
+\DeclareMathOperator{\diag}{diag}              % diagonal matrix
+\DeclareMathOperator*{\argmax}{argmax}         % arg max (limits below in display style)
+\DeclareMathOperator*{\argmin}{argmin}         % arg min (limits below in display style)
+\DeclareMathOperator{\var}{var}                % variance
+\DeclareMathOperator{\tr}{tr}                  % trace of a matrix
+\DeclareMathOperator{\rank}{rank}              % rank of a matrix
+
+
+% ---------------------------------------------------------------------------
+%  COMPACT BIBLIOGRAPHY — Make the reference list use less space
+% ---------------------------------------------------------------------------
+%  \AtEndPreamble runs this code AFTER all packages are loaded (but before \begin{document}).
+%  We wait because biblatex might not be loaded yet, and \bibfont only exists after biblatex.
+%  This makes the bibliography use an 8pt font (very small) with no extra space between entries
+%  — ideal for fitting lots of references on a single page.
+
+\AtEndPreamble{%
+  \@ifpackageloaded{biblatex}{%
+    \renewcommand*{\bibfont}{\fontsize{8pt}{8.7pt}\selectfont}%  % 8pt font, 8.7pt line spacing
+    \setlength{\bibitemsep}{0pt}%                 % No extra space between bibliography items
+    \setlength{\bibparsep}{0pt}%                  % No extra space between paragraphs within an item
+  }{}%
+}
+
+\endinput
+% ^^^ \endinput signals the end of the .sty file.
+%     Everything after this line is IGNORED by LaTeX.
